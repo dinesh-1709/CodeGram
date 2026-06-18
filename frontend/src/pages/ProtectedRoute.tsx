@@ -5,7 +5,7 @@ const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useSelector((state) => state.auth);
 
   if (loading) {
-    return null; // App already shows "Checking session..."
+    return <div className="text-center mt-10">Checking session...</div>;
   }
 
   if (!isAuthenticated) {

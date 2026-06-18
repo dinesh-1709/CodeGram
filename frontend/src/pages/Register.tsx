@@ -45,7 +45,7 @@ export default function Register() {
     }
 
     const res = axios.post("http://localhost:8000/api/auth/register",formData,{withCredentials:true})  
-    dispatch(setUser(res.data.user))  
+    await dispatch(setUser(res.data.user))  
     navigate("/");
   };
 

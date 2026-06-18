@@ -90,25 +90,54 @@ export const logout = async (_, res) => {
   }
 };
 
-export const getProfile = async(req,res)=>{
+export const getProfile = async (req, res) => {
   try {
-    const userId = req.params.id;
-    const user = await User.findById(userId)
-      .select("-password")
-      .populate({ path: "posts", createdAt: -1 })
+    const identifier = req.params.id;
+    let user;
+
+    if (mongoose.Types.ObjectId.isValid(identifier)) {
+      user = await User.findById(identifier)
+        .select("-password")
+        .populate({ path: "posts", options: { sort: { createdAt: -1 } } })
+        .populate("followers", "username fullName")
+        .populate("following", "username fullName");
+    }
+
+    if (!user) {
+      user = await User.findOne({ username: identifier })
+        .select("-password")
+        .populate({ path: "posts", options: { sort: { createdAt: -1 } } })
+        .populate("followers", "username fullName")
+        .populate("following", "username fullName");
+    }
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Profile not found",
+      });
+    }
+
     return res.status(200).json({
       message: "Profile fetched successfully",
       user,
-      success: true,})
+      success: true,
+    });
   } catch (error) {
-    console.log(error)
+    console.log(error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
   }
-}
+};
+
 export const getAllUsers = async (req, res) => {
   try {
-    const users = await User.find()
+    const currentUserId = req.id;
+    const users = await User.find({ _id: { $ne: currentUserId } })
       .select("-password")
-      .lean(); // 🔥 VERY IMPORTANT
+      .lean();
 
     return res.status(200).json({
       success: true,
@@ -121,4 +150,127 @@ export const getAllUsers = async (req, res) => {
       message: "Failed to fetch users",
     });
   }
+};
+
+export const followOrUnfollow = async (req, res) => {
+  try {
+    const followerId = req.id; // current logged-in user
+    const targetUserId = req.params.id; // user to follow/unfollow
+
+    if (followerId.toString() === targetUserId.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: "You cannot follow/unfollow yourself",
+      });
+    }
+
+    const follower = await User.findById(followerId);
+    const targetUser = await User.findById(targetUserId);
+
+    if (!follower || !targetUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    const isFollowing = follower.following.includes(targetUserId);
+
+    if (isFollowing) {
+      // Unfollow
+      follower.following.pull(targetUserId);
+      targetUser.followers.pull(followerId);
+      await follower.save();
+      await targetUser.save();
+
+      return res.status(200).json({
+        success: true,
+        message: "Unfollowed successfully",
+        following: false,
+      });
+    } else {
+      // Follow
+      follower.following.push(targetUserId);
+      targetUser.followers.push(followerId);
+      await follower.save();
+      await targetUser.save();
+
+      return res.status(200).json({
+        success: true,
+        message: "Followed successfully",
+        following: true,
+      });
+    }
+  } catch (error) {
+    console.error("Follow/Unfollow Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
+  }
+};
+export const updateProfile = async (req, res) => {
+  try {
+    const { fullName, username, bio, githubUsername } = req.body;
+
+    if (!fullName || !username) {
+      return res.status(400).json({
+        success: false,
+        message: "Full name and username are required",
+      });
+    }
+
+    // ✅ USE req.id (set by middleware)
+    const updatedUser = await User.findByIdAndUpdate(
+      req.id,
+      {
+        fullName,
+        username,
+        bio,
+        githubUsername,
+      },
+      { new: true }
+    ).select("-password");
+
+    return res.status(200).json({
+      success: true,
+      user: updatedUser,
+    });
+  } catch (error) {
+    console.error("Update profile error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
+
+
+export const searchUser = async(req,res) =>{
+  try {
+    const query = req.query.q;
+
+    // if query empty
+    if (!query) {
+      return res.status(200).json([]);
+    }
+
+    // search users
+    const users = await User.find({
+      username: {
+        $regex: query,
+        $options: "i",
+      },
+    })
+      .select("username profilePic")
+      .limit(10);
+
+    res.status(200).json(users);
+    } catch (error) {
+        console.log(error);
+
+    res.status(500).json({
+      message: "Server Error",
+    });
+    }
 };

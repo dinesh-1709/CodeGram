@@ -4,29 +4,50 @@ import store from "@/redux/store";
 import axios from "axios";
 
 export interface User {
-  id: string;
+  _id: string;
+  id?: string;
   fullName: string;
   username: string;
   githubUsername: string;
-  bio: string;
-  avatar: string;
-  followers: number;
-  following: number;
-  postsCount: number;
+  bio?: string;
+  avatar?: string;
+  followers?: string[];
+  following?: string[];
+  postsCount?: number;
+}
+
+export interface Comment {
+  _id: string;
+  post: string;
+  author: {
+    _id: string;
+    username: string;
+    fullName: string;
+    githubUsername?: string;
+    bio?: string;
+  };
+  text: string;
+  createdAt: string;
 }
 
 export interface Post {
-  id: string;
-  author: User;
+  _id: string;
+  author: {
+    _id: string;
+    username: string;
+    fullName: string;
+    githubUsername?: string;
+    bio?: string;
+  };
   code: string;
   language: string;
   title: string;
   caption: string;
-  timestamp: string;
-  likes: number;
+  timestamp?: string;
   commentsCount: number;
-  saved: boolean;
-  liked: boolean;
+  comments?: Comment[];
+  likesCount: number;
+  isLiked: boolean;
 }
 
 export const currentUser = () => {
