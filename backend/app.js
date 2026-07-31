@@ -22,6 +22,10 @@ app.use(cookieParser())
 
 app.use("/api/auth",authRoutes)
 app.use("/api/post",postRoutes)
+app.get("/", (req, res) => {
+  res.send("CodeGram API is running");
+});
+
 const PORT = process.env.PORT ||8000 
 app.listen(PORT,()=>{
     console.log("Server Connected")
