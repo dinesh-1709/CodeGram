@@ -3,17 +3,17 @@ import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Avatar } from "@/components/Avatar";
-import { currentUser } from "@/data/Data";
+import Avvvatars from "avvvatars-react";
 import axios from "axios";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import store from "@/redux/store";
+import { RootState } from "@/redux/store";
 
 export default function Create() {
   const navigate = useNavigate();
-  const user = useSelector((store)=>store.auth.user)
+  const user = useSelector((state: RootState) => state.auth.user);
+  const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
     code: "",
@@ -22,22 +22,32 @@ export default function Create() {
     caption: "",
   });
 
-const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.title.trim() || !formData.code.trim() || !formData.caption.trim()) {
+      toast.error("Title, code, and caption are required");
+      return;
+    }
 
-  try {
-    const res = await axios.post(
-      `${import.meta.env.VITE_API_URL}/api/post/create`,
-      formData,
-      { withCredentials: true }
-    );
-     navigate(`/profile/${user._id}`)
-      toast.success("Post created successfully");
-  } catch (error) {
-    console.error("Post creation error:", error);
-    toast.error(error.response?.data?.message || "Something went wrong");
-  }
-};
+    setLoading(true);
+    const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:8000";
+    try {
+      const res = await axios.post(
+        `${baseUrl}/api/post/create`,
+        formData,
+        { withCredentials: true }
+      );
+      if (res.data.success) {
+        toast.success("Post created successfully");
+        navigate(`/profile/${user?._id || ""}`);
+      }
+    } catch (error: any) {
+      console.error("Post creation error:", error);
+      toast.error(error.response?.data?.message || "Failed to create post");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen">
@@ -128,9 +138,9 @@ const handleSubmit = async (e: React.FormEvent) => {
             <Button
               onClick={handleSubmit}
               className="w-full"
-              disabled={!formData.title || !formData.code}
+              disabled={loading || !formData.title || !formData.code || !formData.caption}
             >
-              Create Post
+              {loading ? "Publishing..." : "Create Post"}
             </Button>
           </div>
 
@@ -140,9 +150,9 @@ const handleSubmit = async (e: React.FormEvent) => {
             <div className="bg-card border border-border rounded-lg overflow-hidden">
               {/* Header */}
               <div className="flex items-center gap-3 p-4">
-                <Avatar src={currentUser.avatar} alt={currentUser.fullName} size="md" />
+                <Avvvatars value={user?.username || "user"} size={40} style="shape" />
                 <div>
-                  <div className="font-semibold text-sm">{currentUser.username}</div>
+                  <div className="font-semibold text-sm">{user?.username || "Username"}</div>
                   <div className="text-xs text-muted-foreground">Just now</div>
                 </div>
               </div>
@@ -168,7 +178,7 @@ const handleSubmit = async (e: React.FormEvent) => {
               {formData.caption && (
                 <div className="px-4 pb-4">
                   <p className="text-sm">
-                    <span className="font-semibold mr-2">{currentUser.username}</span>
+                    <span className="font-semibold mr-2">{user?.username || "Username"}</span>
                     {formData.caption}
                   </p>
                 </div>

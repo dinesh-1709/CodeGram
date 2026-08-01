@@ -1,39 +1,48 @@
+import { useEffect, useState } from "react";
 import { Navbar } from "@/components/Navbar";
-import { Avatar } from "@/components/Avatar";
-import { getSuggestedUsers } from "@/data/Data";
+import { getSuggestedUsers, User } from "@/data/Data";
 import { Heart, MessageCircle, UserPlus } from "lucide-react";
 import Avvvatars from "avvvatars-react";
 
 export default function Activity() {
-  const suggestedUsers = getSuggestedUsers()
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const res = await getSuggestedUsers();
+        setUsers(Array.isArray(res) ? res : []);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchUsers();
+  }, []);
+
   const activities = [
     {
       id: "1",
       type: "like",
-      user: suggestedUsers[0],
+      user: users[0] || { username: "dev_user1" },
       message: "liked your post",
       time: "2h ago",
     },
     {
       id: "2",
       type: "comment",
-      user: suggestedUsers[1],
+      user: users[1] || { username: "coder_pro" },
       message: "commented on your post",
       time: "5h ago",
     },
     {
       id: "3",
       type: "follow",
-      user: suggestedUsers[2],
+      user: users[2] || { username: "tech_lead" },
       message: "started following you",
       time: "1d ago",
-    },
-    {
-      id: "4",
-      type: "like",
-      user: suggestedUsers[0],
-      message: "liked your post",
-      time: "2d ago",
     },
   ];
 

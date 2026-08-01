@@ -3,39 +3,38 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import axios from "axios"
-import { useDispatch } from "react-redux";
-import { setUser } from "@/redux/authSlice";
+import { toast } from "sonner";
 
 export default function Register() {
-  const dispatch = useDispatch()
+  const dispatch = useDispatch();
   const navigate = useNavigate();
-const [formData, setFormData] = useState({
-  fullName: "",
-  username: "",
-  email: "",
-  password: "",
-  confirmPassword: "",
-  githubUsername: "",
-  bio: "",
-});
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    fullName: "",
+    username: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+    githubUsername: "",
+    bio: "",
+  });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const handleSubmit = async(e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Basic validation
     const newErrors: Record<string, string> = {};
-    
+
     if (!formData.email.includes("@")) {
       newErrors.email = "Invalid email address";
     }
-    
+
     if (formData.password.length < 8) {
       newErrors.password = "Password must be at least 8 characters";
     }
-    
+
     if (formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = "Passwords do not match";
     }
@@ -44,23 +43,36 @@ const [formData, setFormData] = useState({
       setErrors(newErrors);
       return;
     }
-const payload = {
-  fullName: formData.fullName,
-  email: formData.email,
-  password: formData.password,
-  username: formData.username,
-  githubUsername: formData.githubUsername,
-  bio: formData.bio,
-};
 
-const res = await axios.post(
-  `${import.meta.env.VITE_API_URL}/api/auth/register`,
-  payload,
-  { withCredentials: true }
-);
+    setLoading(true);
+    const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:8000";
+    const payload = {
+      fullName: formData.fullName,
+      email: formData.email,
+      password: formData.password,
+      username: formData.username,
+      githubUsername: formData.githubUsername,
+      bio: formData.bio,
+    };
 
-dispatch(setUser(res.data.user));
-navigate("/");
+    try {
+      const res = await axios.post(
+        `${baseUrl}/api/auth/register`,
+        payload,
+        { withCredentials: true }
+      );
+
+      if (res.data.success) {
+        dispatch(setUser(res.data.user));
+        toast.success(res.data.message || "Account created successfully!");
+        navigate("/");
+      }
+    } catch (error: any) {
+      console.error("Register error:", error);
+      toast.error(error.response?.data?.message || "Registration failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

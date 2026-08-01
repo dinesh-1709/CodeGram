@@ -8,13 +8,13 @@ export const addPost = async (req, res) => {
     const { title, code, language, repoLink, caption } = req.body;
     const userId = req.id;
     if (!title || !code || !language || !caption) {
-      return res.status(401).json({ message: "Some fields are missing" });
+      return res.status(400).json({ message: "All required fields (title, code, language, caption) must be provided", success: false });
     }
     const post = await Post.create({
       title,
       code,
       language,
-      repoLink,
+      repoLink: repoLink || "",
       caption,
       author: userId,
     });
@@ -27,10 +27,12 @@ export const addPost = async (req, res) => {
     await post.populate({ path: "author", select: "-password" });
     return res.status(201).json({
       message: "Post created successfully",
+      success: true,
       post,
     });
   } catch (error) {
-    console.log(error);
+    console.error("Add Post Error:", error);
+    return res.status(500).json({ message: "Failed to create post", success: false });
   }
 };
 export const getAllPost = async (req, res) => {
@@ -112,7 +114,8 @@ export const toggleLike = async(req,res)=>{
         })
 
     } catch (error) {
-        console.log(error);
+        console.error("Toggle Like Error:", error);
+        return res.status(500).json({ message: "Failed to toggle like", success: false });
     }
 }
 export const deletePost = async (req, res) => {
@@ -137,6 +140,9 @@ export const deletePost = async (req, res) => {
     }
 
     await Post.findByIdAndDelete(postId);
+    await Comment.deleteMany({ post: postId });
+    await User.findByIdAndUpdate(userId, { $pull: { posts: postId } });
+
     return res.status(200).json({
       success: true,
       message: "Post deleted successfully",

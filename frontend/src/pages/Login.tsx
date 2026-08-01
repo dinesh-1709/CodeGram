@@ -15,17 +15,28 @@ export default function Login() {
     password: "",
   });
 
+  const [loading, setLoading] = useState(false);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await axios.post(
-      `${import.meta.env.VITE_API_URL}/api/auth/login`,
-      formData,
-      {withCredentials:true}
-    );
-    if (res.data.success) {
-      dispatch(setUser(res.data.user))
-      navigate("/");
-      toast.message("Loggedin Succesfully")
+    setLoading(true);
+    const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:8000";
+    try {
+      const res = await axios.post(
+        `${baseUrl}/api/auth/login`,
+        formData,
+        { withCredentials: true }
+      );
+      if (res.data.success) {
+        dispatch(setUser(res.data.user));
+        toast.success(res.data.message || "Logged in successfully");
+        navigate("/");
+      }
+    } catch (error: any) {
+      console.error("Login error:", error);
+      toast.error(error.response?.data?.message || "Login failed. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 

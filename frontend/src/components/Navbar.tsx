@@ -13,7 +13,7 @@ import { useSelector, useDispatch } from "react-redux";
 import type { RootState } from "@/redux/store";
 import Avvvatars from "avvvatars-react";
 import axios from "axios";
-import { logout } from "@/redux/authSlice";
+import { clearUser } from "@/redux/authSlice";
 import { useState, useEffect } from "react";
 
 interface User {
@@ -33,20 +33,21 @@ export const Navbar = () => {
   const [results, setResults] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
 
+  const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:8000";
   const isActive = (path: string) => location.pathname === path;
 
   const handleLogout = async () => {
     try {
       await axios.post(
-        `${import.meta.env.VITE_API_URL}/api/auth/logout`,
+        `${baseUrl}/api/auth/logout`,
         {},
         { withCredentials: true }
       );
-
-      dispatch(logout());
-      navigate("/login");
     } catch (error) {
-      console.error("Logout failed", error);
+      console.error("Logout request error", error);
+    } finally {
+      dispatch(clearUser());
+      navigate("/login");
     }
   };
 
@@ -62,13 +63,13 @@ export const Navbar = () => {
         setLoading(true);
 
         const res = await axios.get(
-          `${import.meta.env.VITE_API_URL}/api/auth/search?q=${query}`,
+          `${baseUrl}/api/auth/search?q=${query}`,
           {
             withCredentials: true,
           }
         );
 
-        setResults(res.data);
+        setResults(Array.isArray(res.data) ? res.data : res.data.users || []);
       } catch (error) {
         console.log(error);
       } finally {
@@ -77,7 +78,7 @@ export const Navbar = () => {
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, baseUrl]);
 
   return (
     <nav className="sticky top-0 z-50 bg-background border-b border-border">

@@ -50,27 +50,41 @@ export interface Post {
   isLiked: boolean;
 }
 
-export const currentUser = () => {
-   const user = useSelector((store)=>store.auth.user)
-   return
-};
+export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 export const getSuggestedUsers = async () => {
-  const res = await axios.get(
-    `${import.meta.env.VITE_API_URL}/api/auth/getUsers`,
-    { withCredentials: true }
-  );
-
-  return res.data.users; // ✅ return only users
+  try {
+    const res = await axios.get(
+      `${API_BASE_URL}/api/auth/getUsers`,
+      { withCredentials: true }
+    );
+    return res.data.users || [];
+  } catch (error) {
+    console.error("Failed to fetch suggested users:", error);
+    return [];
+  }
 };
-export const getAllPosts = async()=>{
-  const res = await axios.get("${import.meta.env.VITE_API_URL}/api/post/getPost",
-    {withCredentials:true}
-  )
-  return res.data.posts;
-}
 
-export const getGithubRepos = async(username) =>{
-  const res = await axios.get(`https://api.github.com/users/${username}/repos`)
-  return res.data
-}
+export const getAllPosts = async () => {
+  try {
+    const res = await axios.get(
+      `${API_BASE_URL}/api/post/getPost`,
+      { withCredentials: true }
+    );
+    return res.data.posts || [];
+  } catch (error) {
+    console.error("Failed to fetch posts:", error);
+    return [];
+  }
+};
+
+export const getGithubRepos = async (username: string) => {
+  if (!username) return [];
+  try {
+    const res = await axios.get(`https://api.github.com/users/${username}/repos`);
+    return res.data;
+  } catch (error) {
+    console.error("Failed to fetch github repos:", error);
+    return [];
+  }
+};

@@ -5,33 +5,57 @@ import jwt from "jsonwebtoken";
 
 export const register = async (req, res) => {
   try {
-    const { fullName, email, password, githubUsername, bio,username } = req.body;
-    if (!fullName || !email || !password || !githubUsername || !username) {
-  return res.status(400).json({
-    message: "Some fields are missing",
-  });
-}
-    const userExists = await User.findOne({ email });
-    if (userExists) {
-      return res.status(400).json({ message: "Email already registered" });
+    const { fullName, email, password, githubUsername, bio, username } = req.body;
+    if (!fullName || !email || !password || !username) {
+      return res.status(400).json({
+        message: "Full name, email, username, and password are required",
+        success: false,
+      });
     }
+
+    const emailExists = await User.findOne({ email });
+    if (emailExists) {
+      return res.status(400).json({ message: "Email already registered", success: false });
+    }
+
+    const usernameExists = await User.findOne({ username });
+    if (usernameExists) {
+      return res.status(400).json({ message: "Username is already taken", success: false });
+    }
+
     const hashPassword = await bcrypt.hash(password, 10);
 
     const user = await User.create({
-      fullName: fullName,
-      email: email,
+      fullName,
+      email,
       password: hashPassword,
-      githubUsername: githubUsername,
-      bio: bio,
-      username:username
+      githubUsername: githubUsername || "",
+      bio: bio || "",
+      username,
     });
+
+    const token = jwt.sign({ userId: user._id }, process.env.SECRET_KEY, {
+      expiresIn: "1d",
+    });
+
+    const cookieOptions = {
+      httpOnly: true,
+      sameSite: "strict",
+      maxAge: 1 * 24 * 60 * 60 * 1000,
+    };
+
     const safeUser = user.toObject();
     delete safeUser.password;
-    return res.status(200).json({
-      user: safeUser,
-      success: true,
-      message: "User Created successfully",
-    });
+
+    return res
+      .status(201)
+      .cookie("token", token, cookieOptions)
+      .cookie("cookie", token, cookieOptions)
+      .json({
+        user: safeUser,
+        success: true,
+        message: "User created successfully",
+      });
   } catch (error) {
     console.error("Register Error:", error);
     return res
@@ -44,51 +68,60 @@ export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) {
-      return res.status(400).json({ message: "Some fields are missing" });
+      return res.status(400).json({ message: "Email and password are required", success: false });
     }
     const user = await User.findOne({ email });
     if (!user) {
-      return res.status(401).json({ message: "User not found" });
+      return res.status(401).json({ message: "User not found", success: false });
     }
-    const userPassword = await user.password;
-    const comparePassword = await bcrypt.compare(password, userPassword);
+    const comparePassword = await bcrypt.compare(password, user.password);
     if (!comparePassword) {
-      return res.status(400).json({ message: "Password is incorrect" });
+      return res.status(400).json({ message: "Password is incorrect", success: false });
     }
-    // remove password before sending to frontend
-    const cookie = await jwt.sign({ userId: user._id }, process.env.SECRET_KEY, {
+
+    const token = jwt.sign({ userId: user._id }, process.env.SECRET_KEY, {
       expiresIn: "1d",
     });
-    const populatedUser = await User.findById(user._id).populate({
-      path: "posts",
-      match: { author: user._id },
-    });
+
+    const populatedUser = await User.findById(user._id)
+      .select("-password")
+      .populate("followers", "username fullName")
+      .populate("following", "username fullName");
+
     const cookieOptions = {
       httpOnly: true,
       sameSite: "strict",
       maxAge: 1 * 24 * 60 * 60 * 1000,
     };
 
-    const populatedPosts = populatedUser.posts;
-    const safeUser = populatedUser.toObject();
-    delete safeUser.password;
     return res
       .status(200)
-      .cookie("cookie", cookie, cookieOptions)
-      .json({ user: safeUser, success: true, message: "User logged in" });
+      .cookie("token", token, cookieOptions)
+      .cookie("cookie", token, cookieOptions)
+      .json({ user: populatedUser, success: true, message: "Logged in successfully" });
   } catch (error) {
-    console.log(error);
+    console.error("Login Error:", error);
+    return res.status(500).json({ message: "Server Error", success: false });
   }
 };
 
 export const logout = async (_, res) => {
   try {
-    return res.cookie("token", "", { maxAge: 0 }).json({
-      message: "Logged out successfully.",
-      success: true,
-    });
+    const cookieOptions = {
+      httpOnly: true,
+      sameSite: "strict",
+      maxAge: 0,
+    };
+    return res
+      .cookie("token", "", cookieOptions)
+      .cookie("cookie", "", cookieOptions)
+      .json({
+        message: "Logged out successfully.",
+        success: true,
+      });
   } catch (error) {
-    console.log(error);
+    console.error("Logout Error:", error);
+    return res.status(500).json({ message: "Server Error", success: false });
   }
 };
 

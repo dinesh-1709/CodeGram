@@ -73,20 +73,26 @@ export default function Messages() {
           </div>
 
           {/* Input */}
-          <div className="p-4 border-t border-border flex gap-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendMessage();
+            }}
+            className="p-4 border-t border-border flex gap-2"
+          >
             <input
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Type a message..."
-              className="flex-1 bg-background border border-border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-ring"
+              className="flex-1 bg-background border border-border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-ring text-sm"
             />
             <button
-              onClick={sendMessage}
-              className="bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:opacity-90"
+              type="submit"
+              className="bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:opacity-90 transition-opacity"
             >
               <Send className="w-4 h-4" />
             </button>
-          </div>
+          </form>
         </div>
       </div>
     </div>

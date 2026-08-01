@@ -30,15 +30,17 @@ export const PostCard = ({ post }: PostCardProps) => {
   const [loadingComments, setLoadingComments] = useState(false);
   const [submittingComment, setSubmittingComment] = useState(false);
 
+  const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:8000";
+
   const fetchComments = async () => {
     setLoadingComments(true);
     try {
       const response = await axios.get(
-        `${import.meta.env.VITE_API_URL}/api/post/${post._id}/comments`,
+        `${baseUrl}/api/post/${post._id}/comments`,
         { withCredentials: true }
       );
-      setComments(response.data.comments);
-      setCommentsCount(response.data.comments.length);
+      setComments(response.data.comments || []);
+      setCommentsCount(response.data.comments?.length || 0);
     } catch (error) {
       console.error("Failed to load comments:", error);
       toast.error("Failed to load comments");
@@ -60,7 +62,7 @@ export const PostCard = ({ post }: PostCardProps) => {
     setSubmittingComment(true);
     try {
       const response = await axios.post(
-        `${import.meta.env.VITE_API_URL}/api/post/${post._id}/comment/add`,
+        `${baseUrl}/api/post/${post._id}/comment/add`,
         { text: newComment },
         { withCredentials: true }
       );
@@ -81,7 +83,7 @@ export const PostCard = ({ post }: PostCardProps) => {
   const handleDeleteComment = async (commentId: string) => {
     try {
       const response = await axios.delete(
-        `${import.meta.env.VITE_API_URL}/api/post/comment/${commentId}`,
+        `${baseUrl}/api/post/comment/${commentId}`,
         { withCredentials: true }
       );
       if (response.data.success) {
@@ -108,7 +110,7 @@ export const PostCard = ({ post }: PostCardProps) => {
  const handleLike = async () => {
   try {
     const response = await axios.post(
-      `${import.meta.env.VITE_API_URL}/api/post/like/${post._id}`,
+      `${baseUrl}/api/post/like/${post._id}`,
       {},
       {
         withCredentials: true,
@@ -127,14 +129,19 @@ export const PostCard = ({ post }: PostCardProps) => {
       <div className="flex items-center justify-between p-4">
         {/* LEFT: Avatar + Username */}
         <div className="flex items-center gap-3">
-          <Avvvatars value={post.author} size={48} style="shape" />
+          <Avvvatars value={post.author?.username || "user"} size={48} style="shape" />
 
           <div>
             <span className="font-semibold text-sm">
-              {post.author.username}
+              {post.author?.username || "Anonymous"}
             </span>
             <div className="text-xs text-muted-foreground">
-              {post.timestamp}
+              {(post as any).createdAt ? new Date((post as any).createdAt).toLocaleDateString(undefined, {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+              }) : "Recently"}
             </div>
           </div>
         </div>

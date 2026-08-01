@@ -1,7 +1,8 @@
 // src/pages/Profile.tsx
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { setUser as setAuthUser } from "@/redux/authSlice";
 import axios from "axios";
 import {
   Github,
@@ -105,6 +106,9 @@ export default function Profile() {
   const isOwnProfile = authUser && user ? authUser._id === user._id : false;
   const userPosts = user?.posts || [];
 
+  const dispatch = useDispatch();
+  const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:8000";
+
   /* ---------------- FETCH PROFILE ---------------- */
 
   useEffect(() => {
@@ -114,7 +118,7 @@ export default function Profile() {
       try {
         setLoading(true);
         const res = await axios.get(
-          `${import.meta.env.VITE_API_URL}/api/auth/profile/${id}`,
+          `${baseUrl}/api/auth/profile/${id}`,
           { withCredentials: true }
         );
         if (res.data.success) setUser(res.data.user);
@@ -147,7 +151,7 @@ export default function Profile() {
   const handleDeleteConfirm = async () => {
     try {
       await axios.delete(
-        `${import.meta.env.VITE_API_URL}/api/post/delete/${deletePostId}`,
+        `${baseUrl}/api/post/delete/${deletePostId}`,
         { withCredentials: true }
       );
 
@@ -169,28 +173,30 @@ export default function Profile() {
 
   const handleEditSave = async () => {
     try {
-      await axios.put(
-        "${import.meta.env.VITE_API_URL}/api/auth/profile/update",
+      const res = await axios.put(
+        `${baseUrl}/api/auth/profile/update`,
         editForm,
         { withCredentials: true }
       );
 
-      setUser((prev) =>
-        prev
-          ? {
-              ...prev,
-              fullName: editForm.fullName,
-              username: editForm.username,
-              bio: editForm.bio,
-              githubUsername: editForm.githubUsername,
-            }
-          : prev
-      );
-
-      toast.success("Profile updated");
-      setEditOpen(false);
-    } catch {
-      toast.error("Update failed");
+      if (res.data.success && res.data.user) {
+        setUser((prev) =>
+          prev
+            ? {
+                ...prev,
+                fullName: res.data.user.fullName,
+                username: res.data.user.username,
+                bio: res.data.user.bio,
+                githubUsername: res.data.user.githubUsername,
+              }
+            : prev
+        );
+        dispatch(setAuthUser(res.data.user));
+        toast.success("Profile updated");
+        setEditOpen(false);
+      }
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Update failed");
     }
   };
 
@@ -200,7 +206,7 @@ export default function Profile() {
     if (!user) return;
     try {
       const res = await axios.post(
-        `${import.meta.env.VITE_API_URL}/api/auth/follow/${user._id}`,
+        `${baseUrl}/api/auth/follow/${user._id}`,
         {},
         { withCredentials: true }
       );
