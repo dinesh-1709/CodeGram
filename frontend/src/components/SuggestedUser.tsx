@@ -25,7 +25,7 @@ export const SuggestedUser = ({ user }: SuggestedUserProps) => {
       if (!userId) return;
 
       const res = await axios.post(
-        `http://localhost:8000/api/auth/follow/${userId}`,
+        `${import.meta.env.VITE_API_URL}/api/auth/follow/${userId}`,
         {},
         { withCredentials: true }
       );

@@ -57,14 +57,14 @@ export const currentUser = () => {
 
 export const getSuggestedUsers = async () => {
   const res = await axios.get(
-    "http://localhost:8000/api/auth/getUsers",
+    `${import.meta.env.VITE_API_URL}/api/auth/getUsers`,
     { withCredentials: true }
   );
 
   return res.data.users; // ✅ return only users
 };
 export const getAllPosts = async()=>{
-  const res = await axios.get("http://localhost:8000/api/post/getPost",
+  const res = await axios.get("${import.meta.env.VITE_API_URL}/api/post/getPost",
     {withCredentials:true}
   )
   return res.data.posts;

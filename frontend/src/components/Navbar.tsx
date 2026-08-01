@@ -38,7 +38,7 @@ export const Navbar = () => {
   const handleLogout = async () => {
     try {
       await axios.post(
-        "http://localhost:8000/api/auth/logout",
+        `${import.meta.env.VITE_API_URL}/api/auth/logout`,
         {},
         { withCredentials: true }
       );
@@ -62,7 +62,7 @@ export const Navbar = () => {
         setLoading(true);
 
         const res = await axios.get(
-          `http://localhost:8000/api/auth/search?q=${query}`,
+          `${import.meta.env.VITE_API_URL}/api/auth/search?q=${query}`,
           {
             withCredentials: true,
           }

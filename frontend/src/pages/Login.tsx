@@ -18,7 +18,7 @@ export default function Login() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await axios.post(
-      "http://localhost:8000/api/auth/login",
+      `${import.meta.env.VITE_API_URL}/api/auth/login`,
       formData,
       {withCredentials:true}
     );

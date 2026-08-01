@@ -6,9 +6,11 @@ import jwt from "jsonwebtoken";
 export const register = async (req, res) => {
   try {
     const { fullName, email, password, githubUsername, bio,username } = req.body;
-    if (!fullName || !email || !password || !githubUsername || username) {
-      return res.status(400).json({ message: "Some fields are missing" });
-    }
+    if (!fullName || !email || !password || !githubUsername || !username) {
+  return res.status(400).json({
+    message: "Some fields are missing",
+  });
+}
     const userExists = await User.findOne({ email });
     if (userExists) {
       return res.status(400).json({ message: "Email already registered" });

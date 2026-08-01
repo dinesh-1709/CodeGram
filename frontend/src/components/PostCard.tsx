@@ -34,7 +34,7 @@ export const PostCard = ({ post }: PostCardProps) => {
     setLoadingComments(true);
     try {
       const response = await axios.get(
-        `http://localhost:8000/api/post/${post._id}/comments`,
+        `${import.meta.env.VITE_API_URL}/api/post/${post._id}/comments`,
         { withCredentials: true }
       );
       setComments(response.data.comments);
@@ -60,7 +60,7 @@ export const PostCard = ({ post }: PostCardProps) => {
     setSubmittingComment(true);
     try {
       const response = await axios.post(
-        `http://localhost:8000/api/post/${post._id}/comment/add`,
+        `${import.meta.env.VITE_API_URL}/api/post/${post._id}/comment/add`,
         { text: newComment },
         { withCredentials: true }
       );
@@ -81,7 +81,7 @@ export const PostCard = ({ post }: PostCardProps) => {
   const handleDeleteComment = async (commentId: string) => {
     try {
       const response = await axios.delete(
-        `http://localhost:8000/api/post/comment/${commentId}`,
+        `${import.meta.env.VITE_API_URL}/api/post/comment/${commentId}`,
         { withCredentials: true }
       );
       if (response.data.success) {
@@ -108,7 +108,7 @@ export const PostCard = ({ post }: PostCardProps) => {
  const handleLike = async () => {
   try {
     const response = await axios.post(
-      `http://localhost:8000/api/post/like/${post._id}`,
+      `${import.meta.env.VITE_API_URL}/api/post/like/${post._id}`,
       {},
       {
         withCredentials: true,

@@ -10,14 +10,15 @@ import { setUser } from "@/redux/authSlice";
 export default function Register() {
   const dispatch = useDispatch()
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
-    fullName: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-    githubUsername: "",
-    bio: "",
-  });
+const [formData, setFormData] = useState({
+  fullName: "",
+  username: "",
+  email: "",
+  password: "",
+  confirmPassword: "",
+  githubUsername: "",
+  bio: "",
+});
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -43,10 +44,23 @@ export default function Register() {
       setErrors(newErrors);
       return;
     }
+const payload = {
+  fullName: formData.fullName,
+  email: formData.email,
+  password: formData.password,
+  username: formData.username,
+  githubUsername: formData.githubUsername,
+  bio: formData.bio,
+};
 
-    const res = axios.post("http://localhost:8000/api/auth/register",formData,{withCredentials:true})  
-    await dispatch(setUser(res.data.user))  
-    navigate("/");
+const res = await axios.post(
+  `${import.meta.env.VITE_API_URL}/api/auth/register`,
+  payload,
+  { withCredentials: true }
+);
+
+dispatch(setUser(res.data.user));
+navigate("/");
   };
 
   return (
@@ -86,6 +100,18 @@ export default function Register() {
                   className="bg-background"
                 />
               </div>
+              <div>
+  <Input
+    type="text"
+    placeholder="Username"
+    value={formData.username}
+    onChange={(e) =>
+      setFormData({ ...formData, username: e.target.value })
+    }
+    required
+    className="bg-background"
+  />
+</div>
 
               <div>
                 <Input

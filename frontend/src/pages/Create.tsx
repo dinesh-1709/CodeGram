@@ -27,7 +27,7 @@ const handleSubmit = async (e: React.FormEvent) => {
 
   try {
     const res = await axios.post(
-      "http://localhost:8000/api/post/create",
+      `${import.meta.env.VITE_API_URL}/api/post/create`,
       formData,
       { withCredentials: true }
     );

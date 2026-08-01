@@ -114,7 +114,7 @@ export default function Profile() {
       try {
         setLoading(true);
         const res = await axios.get(
-          `http://localhost:8000/api/auth/profile/${id}`,
+          `${import.meta.env.VITE_API_URL}/api/auth/profile/${id}`,
           { withCredentials: true }
         );
         if (res.data.success) setUser(res.data.user);
@@ -147,7 +147,7 @@ export default function Profile() {
   const handleDeleteConfirm = async () => {
     try {
       await axios.delete(
-        `http://localhost:8000/api/post/delete/${deletePostId}`,
+        `${import.meta.env.VITE_API_URL}/api/post/delete/${deletePostId}`,
         { withCredentials: true }
       );
 
@@ -170,7 +170,7 @@ export default function Profile() {
   const handleEditSave = async () => {
     try {
       await axios.put(
-        "http://localhost:8000/api/auth/profile/update",
+        "${import.meta.env.VITE_API_URL}/api/auth/profile/update",
         editForm,
         { withCredentials: true }
       );
@@ -200,7 +200,7 @@ export default function Profile() {
     if (!user) return;
     try {
       const res = await axios.post(
-        `http://localhost:8000/api/auth/follow/${user._id}`,
+        `${import.meta.env.VITE_API_URL}/api/auth/follow/${user._id}`,
         {},
         { withCredentials: true }
       );
